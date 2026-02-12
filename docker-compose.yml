@@ -1,0 +1,180 @@
+services:
+  mysql:
+    image: mysql:8.0
+    container_name: transport-mysql
+    restart: always
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: transport_db
+      MYSQL_USER: transport_user
+      MYSQL_PASSWORD: transport_password
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+    command: --default-authentication-plugin=mysql_native_password
+    networks:
+      - transport-network
+    
+
+  frontend:
+    build:
+      context: ./transport-management-system-frontend
+      dockerfile: Dockerfile
+    container_name: transport-frontend
+    ports:
+      - "5000:80"
+    networks:
+      - transport-network
+    restart: always
+
+  mailhog:
+    image: mailhog/mailhog:latest
+    container_name: mailhog-server
+    ports:
+      - "1025:1025"
+      - "8025:8025"
+    restart: unless-stopped
+    networks:
+      - transport-network
+  
+  api-gateway: 
+    build:
+      context: ./backend_microservices/api-gateway
+      dockerfile: Dockerfile
+    container_name: api-gateway
+    restart: always
+
+    ports:
+      - "8080:8080"
+    environment:
+      - SPRING_DATASOURCE_URL=jdbc:mysql://transport-mysql:3306/transport_db?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+      - SPRING_DATASOURCE_USERNAME=root
+      - SPRING_DATASOURCE_PASSWORD=root
+      - SPRING_JPA_HIBERNATE_DDL_AUTO=update 
+    networks:
+      - transport-network
+
+  client: 
+    build:
+      context: ./backend_microservices/client
+      dockerfile: Dockerfile
+    container_name: client
+    restart: always
+
+    ports:
+      - "8081:8081"
+    environment:
+      - SPRING_DATASOURCE_URL=jdbc:mysql://transport-mysql:3306/client_db?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+      - SPRING_DATASOURCE_USERNAME=transport_user
+      - SPRING_DATASOURCE_PASSWORD=transport_password
+      - SPRING_JPA_HIBERNATE_DDL_AUTO=update 
+  
+  clientbooking: 
+    build:
+      context: ./backend_microservices/clientbooking
+      dockerfile: Dockerfile
+    container_name: ClientBooking
+    restart: always
+
+    ports:
+      - "8082:8082"
+    environment:
+      - SPRING_DATASOURCE_URL=jdbc:mysql://transport-mysql:3306/clientbooking_db?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+      - SPRING_DATASOURCE_USERNAME=transport_user
+      - SPRING_DATASOURCE_PASSWORD=transport_password
+      - SPRING_JPA_HIBERNATE_DDL_AUTO=update 
+
+  eureka-server: 
+    build:
+      context: ./backend_microservices/eureka-server
+      dockerfile: Dockerfile
+    container_name: eureka-server
+    restart: always
+
+    ports:
+      - "8083:8083"
+    environment:
+      - SPRING_DATASOURCE_URL=jdbc:mysql://transport-mysql:3306/transport_db?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+      - SPRING_DATASOURCE_USERNAME=transport_user
+      - SPRING_DATASOURCE_PASSWORD=transport_password
+      - SPRING_JPA_HIBERNATE_DDL_AUTO=update 
+  inventory: 
+    build:
+      context: ./backend_microservices/inventory
+      dockerfile: Dockerfile
+    container_name: inventory
+    restart: always
+
+    ports:
+      - "8084:8084"
+    environment:
+      - SPRING_DATASOURCE_URL=jdbc:mysql://transport-mysql:3306/inventory_db?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+      - SPRING_DATASOURCE_USERNAME=transport_user
+      - SPRING_DATASOURCE_PASSWORD=transport_password
+      - SPRING_JPA_HIBERNATE_DDL_AUTO=update 
+
+  item: 
+    build:
+      context: ./backend_microservices/item
+      dockerfile: Dockerfile
+    container_name: item
+    restart: always
+
+    ports:
+      - "8085:8085"
+    environment:
+      - SPRING_DATASOURCE_URL=jdbc:mysql://transport-mysql:3306/item_db?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+      - SPRING_DATASOURCE_USERNAME=transport_user
+      - SPRING_DATASOURCE_PASSWORD=transport_password
+      - SPRING_JPA_HIBERNATE_DDL_AUTO=update 
+  user: 
+    build:
+      context: ./backend_microservices/user
+      dockerfile: Dockerfile
+    container_name: user
+    restart: always
+
+    ports:
+      - "8086:8086"
+    environment:
+      - SPRING_DATASOURCE_URL=jdbc:mysql://transport-mysql:3306/user_db?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+      - SPRING_DATASOURCE_USERNAME=transport_user
+      - SPRING_DATASOURCE_PASSWORD=transport_password
+      - SPRING_JPA_HIBERNATE_DDL_AUTO=update 
+  
+  vehicle: 
+    build:
+      context: ./backend_microservices/vehicle
+      dockerfile: Dockerfile
+    container_name: vehicle
+    restart: always
+
+    ports:
+      - "8087:8087"
+    environment:
+      - SPRING_DATASOURCE_URL=jdbc:mysql://transport-mysql:3306/vehicle_db?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+      - SPRING_DATASOURCE_USERNAME=transport_user
+      - SPRING_DATASOURCE_PASSWORD=transport_password
+      - SPRING_JPA_HIBERNATE_DDL_AUTO=update   
+  warehouse: 
+    build:
+      context: ./backend_microservices/warehouse
+      dockerfile: Dockerfile
+    container_name: warehouse
+    restart: always
+
+    ports:
+      - "8088:8088"
+    environment:
+      - SPRING_DATASOURCE_URL=jdbc:mysql://transport-mysql:3306/warehouse_db?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+      - SPRING_DATASOURCE_USERNAME=transport_user
+      - SPRING_DATASOURCE_PASSWORD=transport_password
+      - SPRING_JPA_HIBERNATE_DDL_AUTO=update  
+
+volumes:
+  mysql_data:
+
+networks:
+  transport-network:
+    driver: bridge
